@@ -141,6 +141,8 @@
     </div>
     <div class="sec" style="padding-bottom:24px;">
       <button class="btn gold" onclick="go('parent-create')">+ مهمة جديدة للبنات</button>
+      <div style="height:8px;"></div>
+      <button class="btn mint" onclick="openSendSurprise()">🎁 أبعت مفاجأة لحد في العيلة</button>
     </div>
   </div>
 
@@ -209,6 +211,26 @@
   </div>
 
   <!-- PARENT FAMILY CEREMONY -->
+  <div class="screen" id="s-parent-surprise">
+    <div class="phead"><h1>مفاجأة من بابا 🎁</h1><div class="sub">ابعت كنوز مفاجئة لأي حد في العيلة، توصله فورًا باحتفال</div></div>
+    <div class="sec">
+      <div class="sec-t">لمين المفاجأة؟</div>
+      <div class="chiprow" id="sp-who"></div>
+      <div class="sec-t" style="margin-top:14px;">كام عملة؟</div>
+      <div class="chiprow" id="sp-amt">
+        <div class="chip" data-v="25" onclick="spPick(this)">25 🪙</div>
+        <div class="chip sel" data-v="50" onclick="spPick(this)">50 🪙</div>
+        <div class="chip" data-v="100" onclick="spPick(this)">100 🪙</div>
+        <div class="chip" data-v="200" onclick="spPick(this)">200 🪙</div>
+        <div class="chip" data-v="300" onclick="spPick(this)">300 🪙</div>
+      </div>
+      <input class="t" id="sp-note" placeholder="رسالة حب (اختياري)" style="margin-top:12px;">
+      <button class="btn gold" style="margin-top:14px;" onclick="sendSurprise()">ابعت المفاجأة 🎉</button>
+      <div style="height:8px;"></div>
+      <button class="btn ghost" onclick="go('parent-home')">رجوع</button>
+    </div>
+  </div>
+
   <div class="screen" id="s-parent-family">
     <div class="phead"><h1>لمّة العيلة 🎉</h1><div class="sub">اقراها بصوت عالي في لمّة الجمعة، الكلام ده أغلى من أي كنوز</div></div>
     <div class="sec">
@@ -228,9 +250,9 @@
   <div class="screen" id="s-child-home">
     <div class="chead">
       <button class="bell" onclick="go('child-reminders')">🔔</button>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="avatar" style="background:rgba(255,255,255,.15);">👧</div>
-        <div><div style="font-family:'Baloo Bhaijaan 2';font-size:21px;font-weight:800;">رانيا</div><div style="font-size:11.5px;color:#d8d2f5;">مستكشفة - مستوى <span id="c-lvl">4</span></div></div>
+      <div style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="openPicker()">
+        <div class="avatar" id="c-avatar" style="background:rgba(255,255,255,.15);">👧</div>
+        <div><div style="font-family:'Baloo Bhaijaan 2';font-size:21px;font-weight:800;" id="c-name">رانيا</div><div style="font-size:11.5px;color:#d8d2f5;"><span id="c-title">مستكشفة</span> - مستوى <span id="c-lvl">4</span> · تبديل ↕</div></div>
       </div>
       <div class="coinbar"><span style="font-size:22px;">🪙</span><span class="coins" id="c-coins">340</span><span style="font-size:11px;color:#d8d2f5;">عملة في كنزك</span></div>
       <div class="lvlwrap"><div class="lvlbar"><i id="c-lvlbar" style="width:45%"></i></div><div class="lvltxt"><span>مستوى <span id="c-lvl2">4</span></span><span id="c-lvl-next">كنزك بيكبر.. المستوى 5 قريب! ✨</span></div></div>
@@ -403,6 +425,18 @@
     </div>
   </div>
 
+  <div class="ovl" id="picker">
+    <div class="obox">
+      <div style="font-size:42px;">🧒</div>
+      <div class="ot">مين بيلعب دلوقتي؟</div>
+      <div class="om">اختاروا حسابكم يا أبطال</div>
+      <div style="height:14px;"></div>
+      <div id="picker-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="height:10px;"></div>
+      <button class="btn ghost" onclick="closePicker()">رجوع</button>
+    </div>
+  </div>
+
   <div class="banner" id="notif">
     <span class="bt">كنوز ✦ تنبيه</span>
     <span id="notif-txt">⏰ وقت المذاكرة يا رانيا! كنزك مستنيكي ✨</span>
@@ -414,12 +448,12 @@
 <script>
 const AXIS={mind:['🧠 عقل','mind'],soul:['💛 روح','soul'],body:['💪 قوة','body']};
 let state={
-  coins:340, lvl:4, lvlProgress:45, surprise:true,
+  activeKid:null, qstatus:{}, boxes:{}, rooms:{}, surprises:{},
   kids:[
-    {name:'ماما',icon:'👩',bg:'#FFF3DC',lvl:6,title:'بطلة العيلة',coins:610,tag:'بتلعب وتشجع 💪',mama:true},
-    {name:'دانة',icon:'👧',bg:'#E7E4FF',lvl:5,title:'قائدة',coins:520,tag:'نشيطة 🔥'},
-    {name:'كندة',icon:'👧',bg:'#DFF7F1',lvl:3,title:'مستكشفة',coins:260,tag:'مبدعة 🎨'},
-    {name:'رانيا',icon:'👧',bg:'#FFE9E7',lvl:4,title:'مستكشفة',coins:340,tag:'شعلة ⭐',me:true}
+    {name:'ماما',icon:'👩',bg:'#FFF3DC',lvl:6,lvlProgress:70,title:'بطلة العيلة',coins:610,tag:'بتلعب وتشجع 💪',mama:true},
+    {name:'دانة',icon:'👧',bg:'#E7E4FF',lvl:5,lvlProgress:60,title:'قائدة',coins:520,tag:'نشيطة 🔥'},
+    {name:'كندة',icon:'👧',bg:'#DFF7F1',lvl:3,lvlProgress:30,title:'مستكشفة',coins:260,tag:'مبدعة 🎨'},
+    {name:'رانيا',icon:'👧',bg:'#FFE9E7',lvl:4,lvlProgress:45,title:'مستكشفة',coins:340,tag:'شعلة ⭐'}
   ],
   race:{mama:210,girls:240},
   quests:[
@@ -430,7 +464,7 @@ let state={
     {id:5,title:'قراءة من القرآن الكريم',axis:'soul',coins:70,photo:false,icon:'📖',bg:'#FFF3DC',status:'todo'},
   ],
   group:{title:'مهمة العيلة: نرتب الصالة مع بعض',coins:60,icon:'🤝',bg:'#FFF3DC',members:[{name:'ماما',status:'approved'},{name:'دانة',status:'done'},{name:'كندة',status:'todo'},{name:'رانيا',status:'todo'}]},
-  pending:[], rewardReqs:[], proposals:[], rewardProps:[], rpPrice:{}, box:[], nextId:6,
+  pending:[], rewardReqs:[], proposals:[], rewardProps:[], rpPrice:{}, nextId:6,
   newQuest:{axis:'mind',coins:50,photo:true},
   newKid:{icon:'👧'},
   rewards:[
@@ -447,7 +481,7 @@ let state={
     {tier:'🥇 كنوز كبيرة',icon:'🧸',name:'لعبة صغيرة يختارها',price:350,bg:'#E7E4FF'},
     {tier:'🥇 كنوز كبيرة',icon:'🎮',name:'باقة لعب كبيرة: 3 ساعات في الويك إند',price:450,bg:'#DFF7F1'},
     {tier:'💎 الكنز الكبير',icon:'🌟',name:'جائزة الشهر الكبيرة (يتفق عليها مع بابا)',price:800,bg:'#FFF3DC'},
-    {tier:'💝 كنز القلب',icon:'💝',name:'اهدي 50 كنز لأختك دانة',price:50,bg:'#FFE9E7',gift:true},
+    {tier:'💝 كنز القلب',icon:'💝',name:'اهدي 50 كنز لحد بتحبيه 💝',price:50,bg:'#FFE9E7',gift:true},
   ],
   roomItems:[
     {icon:'🪴',name:'نبتة خضرا',price:40,key:'plant',owned:false},
@@ -461,13 +495,57 @@ let state={
 let mode='parent';
 const $=id=>document.getElementById(id);
 
-function setMode(m){
+function members(){return state.kids;}
+function kid(){return state.kids.find(k=>k.name===state.activeKid)||null;}
+function qs(q,k){const m=state.qstatus[k||state.activeKid];return (m&&m[q.id])||'todo';}
+function setQS(k,id,v){if(!state.qstatus[k])state.qstatus[k]={};state.qstatus[k][id]=v;}
+function setMode(m,kidName){
   mode=m;
-  $('m-parent').classList.toggle('on',m==='parent');
-  $('m-child').classList.toggle('on',m==='child');
-  $('nav-parent').style.display=m==='parent'?'flex':'none';
-  $('nav-child').style.display=m==='child'?'flex':'none';
-  go(m==='parent'?'parent-home':'child-home');
+  if(m==='child'){
+    if(kidName)state.activeKid=kidName;
+    if(!state.activeKid&&members().length)state.activeKid=members()[0].name;
+    $('m-child').classList.add('on');$('m-parent').classList.remove('on');
+    $('nav-parent').style.display='none';$('nav-child').style.display='flex';
+    go('child-home');
+    if(!kidName)openPicker();
+    return;
+  }
+  $('m-parent').classList.add('on');$('m-child').classList.remove('on');
+  $('nav-parent').style.display='flex';$('nav-child').style.display='none';
+  go('parent-home');
+}
+function openPicker(){
+  render();
+  $('picker-list').innerHTML=members().map(k=>`<button class="btn ${k.name===state.activeKid?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:10px 12px;text-align:right;" onclick="pickKid('${k.name}')"><span class="avatar" style="background:${k.bg};width:42px;height:42px;font-size:22px;flex-shrink:0;">${k.icon}</span><span style="flex:1;"><b style="font-size:15px;">${k.name}${k.mama?' 👑':''}</b><br><span style="font-size:11.5px;opacity:.75;">مستوى ${k.lvl} · ${k.coins} 🪙</span></span><span>←</span></button>`).join('');
+  const ph=document.querySelector('.phone');if(ph&&ph.scrollIntoView)ph.scrollIntoView();
+  $('picker').classList.add('show');
+}
+function closePicker(){$('picker').classList.remove('show');}
+function pickKid(name){state.activeKid=name;$('picker').classList.remove('show');go('child-home');}
+
+function spPick(el){
+  el.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function openSendSurprise(){
+  $('sp-who').innerHTML=members().map(m=>`<div class="chip" data-v="${m.name}" onclick="spPick(this)">${m.icon} ${m.name}</div>`).join('');
+  $('sp-note').value='';
+  $('sp-amt').querySelectorAll('.chip').forEach(x=>x.classList.toggle('sel',x.dataset.v==='50'));
+  go('parent-surprise');
+}
+function sendSurprise(){
+  const whoEl=$('sp-who').querySelector('.chip.sel');
+  const amtEl=$('sp-amt').querySelector('.chip.sel');
+  if(!whoEl){toast('اختار لمين المفاجأة الأول 🙂');return;}
+  const amt=amtEl?parseInt(amtEl.dataset.v):50;
+  const k=state.kids.find(x=>x.name===whoEl.dataset.v);
+  if(!k)return;
+  k.coins+=amt;
+  k.lvlProgress=(k.lvlProgress||0)+10;if(k.lvlProgress>=100){k.lvl++;k.lvlProgress=5;}
+  render();
+  const note=$('sp-note').value.trim();
+  toast('مفاجأتك وصلت '+k.name+' 🎁');
+  setTimeout(()=>{setMode('child',k.name);celebrate('مفاجأة من بابا! 🎁','بابا بعتلك +'+amt+' عملة في كنزك'+(note?' - "'+note+'"':'!')+' 💛','🎁');},600);
 }
 function go(s){
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
@@ -512,13 +590,13 @@ chipGroup('pp-axis',{set axis(v){ppAxis=v;},get axis(){return ppAxis;}},'axis');
 function addChild(){
   const name=$('nk-name').value.trim();
   if(!name){toast('اكتب اسم الطفل الأول 🙂');return;}
-  state.kids.push({name,icon:state.newKid.icon,bg:state.newKid.icon==='👦'?'#E7E4FF':'#FFE9E7',lvl:1,title:'شرارة جديدة',coins:0,tag:'جديد ✨'});
+  state.kids.push({name,icon:state.newKid.icon,bg:state.newKid.icon==='👦'?'#E7E4FF':'#FFE9E7',lvl:1,lvlProgress:0,title:'شرارة جديدة',coins:0,tag:'جديد ✨'});
   $('nk-name').value='';
   toast('اتضاف '+name+' للعيلة 💛 كود الدخول: 483920');
   go('parent-home');
 }
 function removeChild(i,btn){
-  if(btn.dataset.arm){state.kids.splice(i,1);render();toast('اتشال الطفل من العيلة');return;}
+  if(btn.dataset.arm){const rm=state.kids.splice(i,1)[0];if(rm&&rm.name===state.activeKid)state.activeKid=null;render();toast('اتشال الطفل من العيلة');return;}
   btn.dataset.arm='1';btn.textContent='تأكيد؟';btn.classList.add('danger');
   btn.style.minWidth='56px';btn.style.borderRadius='14px';
   setTimeout(()=>{if(btn.isConnected){btn.dataset.arm='';btn.textContent='✕';btn.classList.remove('danger');btn.style.minWidth='30px';btn.style.borderRadius='50%';}},3000);
@@ -526,14 +604,14 @@ function removeChild(i,btn){
 function createQuest(){
   const title=$('q-title').value.trim()||'مهمة جديدة';
   state.quests.push({id:state.nextId++,title,axis:state.newQuest.axis,coins:state.newQuest.coins,photo:state.newQuest.photo,icon:'⭐',bg:'#FFF3DC',status:'todo'});
-  toast('اتضافت المهمة لرانيا ✨');
+  toast('اتضافت المهمة للعيلة ✨');
   setMode('child');
   showNotif('⭐ مهمة جديدة من بابا: '+title+' - يلا يا بطلة!');
 }
 function proposeQuest(){
   const title=$('pp-title').value.trim();
   if(!title){toast('اكتب فكرتك الأول 🙂');return;}
-  state.proposals.push({id:state.nextId++,title,axis:ppAxis,from:'رانيا'});
+  state.proposals.push({id:state.nextId++,title,axis:ppAxis,from:state.activeKid});
   $('pp-title').value='';
   toast('وصل اقتراحك لبابا 💌');
   go('child-home');
@@ -544,18 +622,18 @@ function approveProposal(id){
   const pr=state.proposals.splice(i,1)[0];
   state.quests.push({id:pr.id,title:pr.title,axis:pr.axis,coins:50,photo:false,icon:'💡',bg:'#FFF3DC',status:'todo',proposed:true});
   render();
-  toast('اتضافت مهمة "'+pr.title+'" بـ 50 🪙');
+  toast('اتضافت مهمة "'+pr.title+'" للعيلة بـ 50 🪙');
 }
 function declineProposal(id){
   const i=state.proposals.findIndex(x=>x.id===id);
   if(i<0)return;
-  state.proposals.splice(i,1);
+  const pr=state.proposals.splice(i,1)[0];
   render();
-  toast('هترد على رانيا برسالة لطيفة 💛');
+  toast('هترد على '+pr.from+' برسالة لطيفة 💛');
 }
 function openQuest(id){
   let q=state.quests.find(x=>x.id===id);
-  if(!q||q.status!=='todo')return;
+  if(!q||qs(q)!=='todo')return;
   state.currentQuest=q;
   $('cq-title').textContent=q.title;
   $('cq-axis').textContent=AXIS[q.axis][0];
@@ -594,29 +672,28 @@ function addPhoto(){
 }
 function finishQuest(){
   const q=state.currentQuest;if(!q)return;
-  q.status='pending';
-  q.claimedCoins=q.lateCoins?(q.claimed==='late'?q.lateCoins:q.coins):q.coins;
-  state.pending.push(q);
+  const claim={...q,kid:state.activeKid};
+  claim.claimedCoins=q.lateCoins?(q.claimed==='late'?q.lateCoins:q.coins):q.coins;
+  setQS(state.activeKid,q.id,'pending');
+  state.pending.push(claim);
   toast('اتبعتت لبابا للموافقة 📬');
   setMode('parent');go('parent-approve');
 }
-function approve(id){
-  const i=state.pending.findIndex(x=>x.id===id);const q=state.pending[i];
-  if(i<0||!q)return;
+function approve(i){
+  const q=state.pending[i];
+  if(!q)return;
   state.pending.splice(i,1);
-  q.status='done';
+  setQS(q.kid,q.id,'done');
   const amt=q.claimedCoins||q.coins;
-  state.coins+=amt;
-  state.kids.find(k=>k.me).coins=state.coins;
-  state.lvlProgress=Math.min(100,state.lvlProgress+15);
-  if(state.lvlProgress>=100){state.lvl++;state.lvlProgress=5;}
+  const k=state.kids.find(x=>x.name===q.kid);
+  if(k){k.coins+=amt;k.lvlProgress=(k.lvlProgress||0)+15;if(k.lvlProgress>=100){k.lvl++;k.lvlProgress=5;}}
   render();
   const c=$('c-coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');
-  toast('برافو يا رانيا! كسبتي '+amt+' 🪙');
-  setTimeout(()=>{setMode('child');celebrate('بابا وافق! 🎉','برافو عليكي يا رانيا! كسبتي '+amt+' عملة في كنزك. بابا فخور بيكي 💛','🪙');},600);
+  toast('برافو يا '+q.kid+'! كسبتي '+amt+' 🪙');
+  setTimeout(()=>{setMode('child',q.kid);celebrate('بابا وافق! 🎉','برافو عليكي يا '+q.kid+'! كسبتي '+amt+' عملة في كنزك. بابا فخور بيكي 💛','🪙');},600);
 }
 function finishGroup(){
-  const m=state.group.members.find(x=>x.name==='رانيا');
+  const m=state.group.members.find(x=>x.name===state.activeKid);
   if(!m||m.status!=='todo')return;
   m.status='done';
   render();
@@ -628,13 +705,12 @@ function approveGroup(name){
   if(!m||m.status!=='done')return;
   m.status='approved';
   const k=state.kids.find(x=>x.name===name);
-  if(k&&!k.me)k.coins+=state.group.coins;
-  if(k&&k.me){state.coins+=state.group.coins;k.coins=state.coins;}
+  if(k)k.coins+=state.group.coins;
   render();
-  if(k&&k.me){
+  if(k&&!k.mama){
     const c=$('c-coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');
-    toast('برافو يا رانيا! كسبتي '+state.group.coins+' 🪙');
-    setTimeout(()=>{setMode('child');celebrate('كنز العيلة! 🤝','بابا وافق على دورك في مهمة العيلة! كسبتي '+state.group.coins+' 🪙 على مساهمتك، وإنتو الثلاثة قريبين من وسام العيلة 💛','🤝');},600);
+    toast('برافو يا '+name+'! كسبتي '+state.group.coins+' 🪙');
+    setTimeout(()=>{setMode('child',name);celebrate('كنز العيلة! 🤝','بابا وافق على دورك في مهمة العيلة! كسبتي '+state.group.coins+' 🪙 على مساهمتك، وإنتو قريبين من وسام العيلة 💛','🤝');},600);
   }else{
     toast('اتوافق على دور '+name+' - كسبت '+state.group.coins+' 🪙 🤝');
   }
@@ -647,7 +723,7 @@ function setRpPrice(id,v,el){
 function proposeReward(){
   const title=$('rp-title').value.trim();
   if(!title){toast('اكتبي فكرتك الأول 🙂');return;}
-  state.rewardProps.push({id:state.nextId++,title,from:'رانيا'});
+  state.rewardProps.push({id:state.nextId++,title,from:state.activeKid});
   $('rp-title').value='';
   toast('وصل اقتراحك لبابا 💌');
   go('child-shop');
@@ -671,57 +747,62 @@ function approveRewardProp(id){
 function declineRewardProp(id){
   const i=state.rewardProps.findIndex(x=>x.id===id);
   if(i<0)return;
-  state.rewardProps.splice(i,1);
+  const pr=state.rewardProps.splice(i,1)[0];
   render();
-  toast('هترد على رانيا برسالة لطيفة 💛');
+  toast('هترد على '+pr.from+' برسالة لطيفة 💛');
 }
 function requestReward(i){
-  const r=state.rewards[i];
-  if(state.coins<r.price){toast('لسه محتاج '+(r.price-state.coins)+' عملة 🪙');return;}
-  state.rewardReqs.push({icon:r.icon,name:r.name,price:r.price,from:'رانيا',gift:!!r.gift});
+  const r=state.rewards[i];const k=kid();if(!k)return;
+  if(k.coins<r.price){toast('لسه محتاج '+(r.price-k.coins)+' عملة 🪙');return;}
+  state.rewardReqs.push({icon:r.icon,name:r.name,price:r.price,from:k.name,gift:!!r.gift});
   toast('طلبك راح لبابا 📬 مستني موافقته');
   go('child-home');
 }
 function approveReward(i){
   const r=state.rewardReqs.splice(i,1)[0];
   if(!r)return;
-  state.coins-=r.price;
-  state.kids.find(k=>k.me).coins=state.coins;
-  state.box.push(r);
+  const k=state.kids.find(x=>x.name===r.from);
+  if(k)k.coins-=r.price;
+  if(!state.boxes[r.from])state.boxes[r.from]=[];
+  state.boxes[r.from].push(r);
   render();
-  toast('مبروك يا رانيا! 🎉');
+  toast('مبروك يا '+r.from+'! 🎉');
   if(r.gift){
-    setTimeout(()=>{setMode('child');celebrate('وسام قلب كبير! 💝','إنتي أهديتي كنوزك لأختك، ودانة بتقولك: تسلمي يا رانيا! روحك كبرت وبابا فخور بيكي 💛','💝');},600);
+    const t=state.kids.find(x=>x.name!==r.from);
+    if(t)t.coins+=r.price;
+    setTimeout(()=>{setMode('child',r.from);celebrate('وسام قلب كبير! 💝','إنتي أهديتي كنوزك لـ'+(t?t.name:'حبيبتك')+'، وهي بتقولك: تسلمي يا '+r.from+'! روحك كبرت وبابا فخور بيكي 💛','💝');},600);
   }else{
-    setTimeout(()=>{setMode('child');celebrate('مفاجأة في صندوقك! 📦','بابا وافق على "'+r.name+'"! اتضافت لصندوقك. استحقيتيها يا بطلة 💛',r.icon);},600);
+    setTimeout(()=>{setMode('child',r.from);celebrate('مفاجأة في صندوقك! 📦','بابا وافق على "'+r.name+'"! اتضافت لصندوقك. استحقيتيها يا بطلة 💛',r.icon);},600);
   }
 }
 function declineReward(i){
   const r=state.rewardReqs.splice(i,1)[0];
   if(!r)return;
   render();
-  toast('هتوصل لرانيا رسالة لطيفة 💛');
+  toast('هتوصل ل'+r.from+' رسالة لطيفة 💛');
 }
 function buyRoomItem(i){
-  const it=state.roomItems[i];
-  if(it.owned)return;
-  if(state.coins<it.price){toast('لسه محتاج '+(it.price-state.coins)+' عملة 🪙');return;}
-  state.coins-=it.price;
-  state.kids.find(k=>k.me).coins=state.coins;
-  it.owned=true;
+  const it=state.roomItems[i];const k=kid();if(!k)return;
+  const owned=state.rooms[k.name]||[];
+  if(owned.includes(it.key))return;
+  if(k.coins<it.price){toast('لسه محتاج '+(it.price-k.coins)+' عملة 🪙');return;}
+  k.coins-=it.price;
+  if(!state.rooms[k.name])state.rooms[k.name]=[];
+  state.rooms[k.name].push(it.key);
   render();
-  celebrate('غرفتك بقت أحلى! ✨','اشتريت "'+it.name+'" واتضافت لأوضتك. شاطرة يا رانيا!',it.icon);
+  celebrate('غرفتك بقت أحلى! ✨','اشتريت "'+it.name+'" واتضافت لأوضتك. شاطرة يا '+k.name+'!',it.icon);
 }
 function openSurprise(){
-  if(!state.surprise)return;
-  state.surprise=false;
-  state.coins+=25;
-  state.kids.find(k=>k.me).coins=state.coins;
+  const k=kid();if(!k)return;
+  if(state.surprises[k.name]===false)return;
+  state.surprises[k.name]=false;
+  k.coins+=25;
   render();
   celebrate('كنز مفاجئ! 🎁','مفاجأة من كنوز: +25 عملة في كنزك! حظك حلو النهاردة ✨','🎁');
 }
 
 function render(){
+  const k=kid()||{name:'رانيا',coins:0,lvl:1,lvlProgress:0,title:'',icon:'👧',bg:'#eee'};
   // parent kids
   $('ph-kids').innerHTML=state.kids.map((k,i)=>
     `<div class="childcard"><div class="avatar" style="background:${k.bg};">${k.icon}</div><div class="tx"><div class="t1">${k.name}${k.mama?' 👑':''}</div><div class="t2">مستوى ${k.lvl} · ${k.title} · ${k.coins} 🪙${k.mama?' · تقدر تفتح شاشة ولي الأمر':''}</div></div><span class="pill">${k.tag}</span><button class="xbtn" onclick="removeChild(${i},this)" title="حذف">✕</button></div>`).join('');
@@ -736,8 +817,8 @@ function render(){
   $('p-race').innerHTML=raceHtml;
   $('c-race').innerHTML=raceHtml;
   // parent tasks
-  $('ph-tasks').innerHTML=state.quests.filter(q=>q.status!=='done').map(q=>
-    `<div class="card"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}${q.proposed?' 💡':''}</div><div class="t2">رانيا · ${q.status==='pending'?'بانتظار موافقتك':'لسه مخلصهاش'}${q.lateCoins?' · في وقتها +'+q.coins+' / متأخر +'+q.lateCoins:''}</div></div><span class="pill">+${q.coins} 🪙</span></div>`).join('')||'<div class="card"><div class="tx"><div class="t1">كل مهام النهاردة خلصت 🎉</div></div></div>';
+  $('ph-tasks').innerHTML=state.quests.filter(q=>members().some(g=>qs(q,g.name)!=='done')).map(q=>
+    `<div class="card"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}${q.proposed?' 💡':''}</div><div class="t2">${members().map(g=>g.name+' '+(qs(q,g.name)==='done'?'✅':qs(q,g.name)==='pending'?'📬':'⏳')).join(' · ')}${q.lateCoins?' · في وقتها +'+q.coins+' / متأخر +'+q.lateCoins:''}</div></div><span class="pill">+${q.coins} 🪙</span></div>`).join('')||'<div class="card"><div class="tx"><div class="t1">كل مهام النهاردة خلصت 🎉</div></div></div>';
   const np=state.pending.length+state.rewardReqs.length+state.proposals.length+state.rewardProps.length+state.group.members.filter(m=>m.status==='done').length;
   $('ph-pending-hint').style.display=np?'block':'none';
   $('ph-pending-n').textContent=np;
@@ -747,9 +828,9 @@ function render(){
   let ap='';
   ap+=state.pending.map(q=>{
     const ix=state.pending.indexOf(q);
-    return `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}</div><div class="t2">رانيا خلّصتها · +${q.claimedCoins||q.coins} 🪙${q.lateCoins?(q.claimed==='late'?' · 🕐 صلاتها متأخر':' · 🌟 صلاتها في وقتها'):''}</div></div></div>
-    ${q.photo?'<div class="proofimg" style="margin-top:10px;">🛏️✨</div><div class="t2" style="margin-top:6px;">📸 صورة الإثبات من رانيا</div>':''}
-    <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn mint" style="flex:2;padding:11px;" onclick="approve(${q.id})">موافقة ✓ برافو!</button><button class="btn ghost" style="flex:1;padding:11px;" onclick="toast('هتطلب منها تعيدها برسالة لطيفة 💛')">إعادة</button></div></div>`;
+    return `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}</div><div class="t2">${q.kid} خلّصتها · +${q.claimedCoins||q.coins} 🪙${q.lateCoins?(q.claimed==='late'?' · 🕐 صلاتها متأخر':' · 🌟 صلاتها في وقتها'):''}</div></div></div>
+    ${q.photo?'<div class="proofimg" style="margin-top:10px;">🛏️✨</div><div class="t2" style="margin-top:6px;">📸 صورة الإثبات من ${q.kid}</div>':''}
+    <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn mint" style="flex:2;padding:11px;" onclick="approve(${ix})">موافقة ✓ برافو!</button><button class="btn ghost" style="flex:1;padding:11px;" onclick="toast('هتطلب منها تعيدها برسالة لطيفة 💛')">إعادة</button></div></div>`;
   }).join('');
   // approvals: group quest contributions
   ap+=state.group.members.filter(m=>m.status==='done').map(m=>
@@ -757,11 +838,11 @@ function render(){
     <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn mint" style="flex:2;padding:11px;" onclick="approveGroup('${m.name}')">موافقة ✓ توصل كنزها</button><button class="btn ghost" style="flex:1;padding:11px;" onclick="toast('هتطلب منها تعيد دورها برسالة لطيفة 💛')">إعادة</button></div></div>`).join('');
   // approvals: reward requests
   ap+=state.rewardReqs.map((r,i)=>
-    `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:#FFF3DC;">${r.icon}</div><div class="tx"><div class="t1">${r.gift?'إهداء كنوز 💝':'طلب مكافأة'}: ${r.name}</div><div class="t2">${r.gift?'رانيا عايزة تهدي دانة '+r.price+' 🪙 من كنزها - هتوصلها لحظة فرح':'رانيا عايزة تستبدل '+r.price+' 🪙 من كنزها'}</div></div></div>
+    `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:#FFF3DC;">${r.icon}</div><div class="tx"><div class="t1">${r.gift?'إهداء كنوز 💝':'طلب مكافأة'}: ${r.name}</div><div class="t2">${r.gift?r.from+' عايزة تهدي '+r.price+' 🪙 من كنزها لحد بتحبه - هتوصلها لحظة فرح':r.from+' عايزة تستبدل '+r.price+' 🪙 من كنزها'}</div></div></div>
     <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn mint" style="flex:2;padding:11px;" onclick="approveReward(${i})">موافقة ✓ توصل صندوقها</button><button class="btn ghost" style="flex:1;padding:11px;" onclick="declineReward(${i})">مش دلوقتي</button></div></div>`).join('');
   // approvals: proposals
   ap+=state.proposals.map(pr=>
-    `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:#E7E4FF;">💡</div><div class="tx"><div class="t1">اقتراح من رانيا: ${pr.title}</div><div class="t2">محور ${AXIS[pr.axis][0]} · إنت بتحدد الكنوز</div></div></div>
+    `<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:#E7E4FF;">💡</div><div class="tx"><div class="t1">اقتراح من ${pr.from}: ${pr.title}</div><div class="t2">محور ${AXIS[pr.axis][0]} · إنت بتحدد الكنوز</div></div></div>
     <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn gold" style="flex:2;padding:11px;" onclick="approveProposal(${pr.id})">موافقة، ضيفها بـ 50 🪙</button><button class="btn ghost" style="flex:1;padding:11px;" onclick="declineProposal(${pr.id})">مش دلوقتي</button></div></div>`).join('');
   // approvals: reward proposals (parent sets price + can edit name)
   ap+=state.rewardProps.map(pr=>{
@@ -776,29 +857,32 @@ function render(){
   const g=state.group;
   $('c-group').innerHTML=`<div class="card" style="display:block;"><div style="display:flex;gap:12px;align-items:center;"><div class="ic" style="background:${g.bg};">${g.icon}</div><div class="tx"><div class="t1">${g.title}</div><div class="t2">مهمة جماعية · كل واحدة تكسب +${g.coins} 🪙 على دورها</div></div></div>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">${g.members.map(m=>{
-    const me=m.name==='رانيا';
+    const me=m.name===state.activeKid;
     if(m.status==='approved')return `<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:15px;">✅</span><div class="t2" style="font-size:12.5px;">${m.name} خلّصت دورها وكسبت ${g.coins} 🪙</div></div>`;
     if(m.status==='done')return `<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:15px;">📬</span><div class="t2" style="font-size:12.5px;">${m.name} خلّصت.. بابا بيراجع</div></div>`;
-    if(me)return `<button class="btn gold" style="padding:10px;font-size:13px;" onclick="finishGroup()">رانيا: خلّصت دوري! 🎉</button>`;
+    if(me)return `<button class="btn gold" style="padding:10px;font-size:13px;" onclick="finishGroup()">${m.name}: خلّصت دوري! 🎉</button>`;
     return `<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:15px;">⏳</span><div class="t2" style="font-size:12.5px;">${m.name} لسه بتشتغل</div></div>`;
   }).join('')}</div></div>`;
   // child tasks
   $('c-tasks').innerHTML=state.quests.map(q=>{
-    if(q.status==='done')return `<div class="card" style="opacity:.55;"><div class="ic" style="background:#eee;">✅</div><div class="tx"><div class="t1" style="text-decoration:line-through;">${q.title}</div></div></div>`;
-    if(q.status==='pending')return `<div class="card"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}</div><div class="t2">📬 بابا بيراجعها..</div></div><span>⏳</span></div>`;
+    if(qs(q)==='done')return `<div class="card" style="opacity:.55;"><div class="ic" style="background:#eee;">✅</div><div class="tx"><div class="t1" style="text-decoration:line-through;">${q.title}</div></div></div>`;
+    if(qs(q)==='pending')return `<div class="card"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}</div><div class="t2">📬 بابا بيراجعها..</div></div><span>⏳</span></div>`;
     return `<div class="card" style="cursor:pointer;" onclick="openQuest(${q.id})"><div class="ic" style="background:${q.bg};">${q.icon}</div><div class="tx"><div class="t1">${q.title}${q.proposed?' 💡':''}</div><div class="t2">${q.photo?'📸 بصورة':'بدون صورة'} · <span class="axis ${AXIS[q.axis][1]}">${AXIS[q.axis][0]}</span></div></div><span class="pill">${q.lateCoins?'لحد +'+q.coins:'+'+q.coins} 🪙</span></div>`;
   }).join('');
-  $('c-surprise-sec').style.display=state.surprise?'block':'none';
+  $('c-surprise-sec').style.display=state.surprises[state.activeKid]===false?'none':'block';
   // coins / level
-  ['c-coins','cs-coins'].forEach(id=>$(id).textContent=state.coins);
-  $('c-lvl').textContent=state.lvl;$('c-lvl2').textContent=state.lvl;
-  $('c-lvlbar').style.width=state.lvlProgress+'%';
-  $('c-lvl-next').textContent='كنزك بيكبر.. المستوى '+(state.lvl+1)+' قريب! ✨';
+  ['c-coins','cs-coins'].forEach(id=>$(id).textContent=k.coins);
+  $('c-lvl').textContent=k.lvl;$('c-lvl2').textContent=k.lvl;
+  $('c-lvlbar').style.width=(k.lvlProgress||0)+'%';
+  $('c-lvl-next').textContent='كنزك بيكبر.. المستوى '+(k.lvl+1)+' قريب! ✨';
+  $('c-name').textContent=k.name;
+  $('c-title').textContent=k.title||'';
+  $('c-avatar').textContent=k.icon||'👧';
   // shop (grouped by tier)
   let shopHtml='',lastTier='';
   state.rewards.forEach((r,i)=>{
     if(r.tier!==lastTier){shopHtml+=`<div class="sec-t" style="margin-top:${lastTier?'14':'0'}px;">${r.tier}</div>`;lastTier=r.tier;}
-    shopHtml+=`<div class="card"><div class="ic" style="background:${r.bg};">${r.icon}</div><div class="tx"><div class="t1">${r.name}${r.proposed?' 💡':''}</div><div class="t2">${r.gift?'بيكبّر روحك ودانة هتفرح بيكي 💛':(state.coins>=r.price?'تقدر تطلبها 🙋':'كمّل كنوز عشان توصلها')}</div></div><button class="btn ${state.coins>=r.price?'gold':'ghost'}" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="requestReward(${i})">${r.price} 🪙</button></div>`;
+    shopHtml+=`<div class="card"><div class="ic" style="background:${r.bg};">${r.icon}</div><div class="tx"><div class="t1">${r.name}${r.proposed?' 💡':''}</div><div class="t2">${r.gift?'بيكبّر روحك وهتفرّحي حد بتحبيه 💛':(k.coins>=r.price?'تقدر تطلبها 🙋':'كمّل كنوز عشان توصلها')}</div></div><button class="btn ${k.coins>=r.price?'gold':'ghost'}" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="requestReward(${i})">${r.price} 🪙</button></div>`;
   });
   $('cs-list').innerHTML=shopHtml;
   // parent rewards read-only catalog
@@ -810,36 +894,36 @@ function render(){
   prHtml+='<div style="height:8px;"></div><button class="btn gold" onclick="toast(\'هتضيف مكافأة جديدة باسمها وتمنها 🎁\')">+ مكافأة جديدة</button>';
   $('pr-list').innerHTML=prHtml;
   // box
-  $('box-list').innerHTML=state.box.length?state.box.map(r=>
+  const bx=state.boxes[state.activeKid]||[];
+  $('box-list').innerHTML=bx.length?bx.map(r=>
     `<div class="card"><div class="ic" style="background:#FFF3DC;">${r.icon}</div><div class="tx"><div class="t1">${r.name}</div><div class="t2">بابا وافق عليها 🎉 استمتعي!</div></div><span class="pill">في صندوقك</span></div>`).join('')
     :'<div class="card"><div class="tx"><div class="t1">صندوقك مستني أول مكافأة 🎁</div><div class="t2">اطلب مكافأة من المتجر، ولما بابا يوافق هتوصل هنا</div></div></div>';
   // room
+  const ownedKeys=state.rooms[state.activeKid]||[];
   $('room-items').innerHTML=state.roomItems.map((it,i)=>
-    `<div class="roomitem"><div class="ri">${it.icon}</div><div class="rn">${it.name}</div>${it.owned?'<div class="mini" style="color:#1FA98C;font-weight:700;">في غرفتك ✅</div>':`<button class="btn ${state.coins>=it.price?'gold':'ghost'}" style="padding:7px;font-size:12px;margin-top:8px;" onclick="buyRoomItem(${i})">${it.price} 🪙</button>`}</div>`).join('');
+    `<div class="roomitem"><div class="ri">${it.icon}</div><div class="rn">${it.name}</div>${ownedKeys.includes(it.key)?'<div class="mini" style="color:#1FA98C;font-weight:700;">في غرفتك ✅</div>':`<button class="btn ${k.coins>=it.price?'gold':'ghost'}" style="padding:7px;font-size:12px;margin-top:8px;" onclick="buyRoomItem(${i})">${it.price} 🪙</button>`}</div>`).join('');
   document.querySelectorAll('.roomview .rm[data-item]').forEach(el=>{
-    const key=el.dataset.item;
-    const owned=state.roomItems.find(x=>x.key===key);
-    el.style.display=owned&&owned.owned?'block':'none';
+    el.style.display=ownedKeys.includes(el.dataset.item)?'block':'none';
   });
 }
 render();
 const p=new URLSearchParams(location.search);
 const demo=p.get('demo');
-if(demo==='approve'){const q=state.quests.find(x=>x.photo);q.status='pending';q.claimedCoins=q.coins;state.pending.push(q);setMode('parent');go('parent-approve');}
-if(demo==='prayer'){const q=state.quests[0];q.status='pending';q.claimed='on';q.claimedCoins=q.coins;state.pending.push(q);setMode('parent');go('parent-approve');}
-if(demo==='praychild'){setMode('child');openQuest(1);}
-if(demo==='quest'){setMode('child');openQuest(3);if(p.get('photo'))addPhoto();}
+if(demo==='approve'){const q=state.quests.find(x=>x.photo);const c={...q,kid:'رانيا',claimedCoins:q.coins};setQS('رانيا',q.id,'pending');state.pending.push(c);setMode('parent');go('parent-approve');}
+if(demo==='prayer'){const q=state.quests[0];const c={...q,kid:'رانيا',claimed:'on',claimedCoins:q.coins};setQS('رانيا',q.id,'pending');state.pending.push(c);setMode('parent');go('parent-approve');}
+if(demo==='praychild'){setMode('child','رانيا');openQuest(1);}
+if(demo==='quest'){setMode('child','رانيا');openQuest(3);if(p.get('photo'))addPhoto();}
 if(demo==='rewardreq'){const rw=state.rewards.find(x=>x.name.includes('فيلم عيلة'));state.rewardReqs.push({icon:rw.icon,name:rw.name,price:rw.price,from:'رانيا'});setMode('parent');go('parent-approve');}
 if(demo==='gift'){const rw=state.rewards.find(x=>x.gift);state.rewardReqs.push({icon:rw.icon,name:rw.name,price:rw.price,from:'رانيا',gift:true});setMode('parent');go('parent-approve');}
-if(demo==='giftcelebrate'){setMode('child');go('child-home');setTimeout(()=>celebrate('وسام قلب كبير! 💝','إنتي أهديتي كنوزك لأختك، ودانة بتقولك: تسلمي يا رانيا! روحك كبرت وبابا فخور بيكي 💛','💝'),500);}
+if(demo==='giftcelebrate'){setMode('child','رانيا');go('child-home');setTimeout(()=>celebrate('وسام قلب كبير! 💝','إنتي أهديتي كنوزك لأختك، ودانة بتقولك: تسلمي يا رانيا! روحك كبرت وبابا فخور بيكي 💛','💝'),500);}
 if(demo==='proposal'){state.proposals.push({id:77,title:'أساعد جدتي في التليفون',axis:'soul',from:'رانيا'});setMode('parent');go('parent-approve');}
-if(demo==='celebrate'){state.box.push({icon:'📱',name:'ساعة موبايل/تابلت إضافية',price:150});setMode('child');go('child-box');setTimeout(()=>celebrate('مفاجأة في صندوقك! 📦','بابا وافق على "ساعة موبايل/تابلت إضافية"! اتضافت لصندوقك. استحقيتيها يا بطلة 💛','🍦'),400);}
-if(demo==='notif'){setMode('child');go('child-home');setTimeout(()=>showNotif(),500);}
+if(demo==='celebrate'){(state.boxes['رانيا']=state.boxes['رانيا']||[]).push({icon:'📱',name:'ساعة موبايل/تابلت إضافية',price:150});setMode('child','رانيا');go('child-box');setTimeout(()=>celebrate('مفاجأة في صندوقك! 📦','بابا وافق على "ساعة موبايل/تابلت إضافية"! اتضافت لصندوقك. استحقيتيها يا بطلة 💛','🍦'),400);}
+if(demo==='notif'){setMode('child','رانيا');go('child-home');setTimeout(()=>showNotif(),500);}
 if(demo==='family'){setMode('parent');go('parent-family');}
 if(demo==='group'){state.group.members.find(m=>m.name==='كندة').status='done';setMode('parent');go('parent-approve');}
 if(demo==='rewardprop'){state.rewardProps.push({id:88,title:'ساعة زيادة في البلايستيشن',from:'رانيا'});setMode('parent');go('parent-approve');}
-if(demo==='propreward'){setMode('child');go('child-propose-reward');}
-if(p.get('mode'))setMode(p.get('mode'));
+if(demo==='propreward'){setMode('child','رانيا');go('child-propose-reward');}
+if(p.get('mode'))setMode(p.get('mode'),p.get('mode')==='child'?'رانيا':undefined);
 if(p.get('screen'))go(p.get('screen'));
 </script>
 </body>
